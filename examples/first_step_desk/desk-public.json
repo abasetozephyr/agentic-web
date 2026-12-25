@@ -1,0 +1,13 @@
+{
+  "fictional": true,
+  "version": 1,
+  "reviewed": "2026-12-24",
+  "name": "Sample Community Desk",
+  "note": "Fictional sample. This desk, its rooms and its signing sessions do not exist. Dates are for the demo only.",
+  "services": ["idnyc8", "idnyc9"],
+  "sessions": [
+    { "id": "sess-2026-12-24", "date": "2026-12-24", "start": "10:00", "end": "12:00", "room": "Room A", "services": ["idnyc8", "idnyc9"], "slots": 6 },
+    { "id": "sess-2027-01-08", "date": "2027-01-08", "start": "10:00", "end": "12:00", "room": "Room A", "services": ["idnyc8", "idnyc9"], "slots": 5 },
+    { "id": "sess-2027-02-09", "date": "2027-02-09", "start": "14:00", "end": "16:00", "room": "Room A", "services": ["idnyc8", "idnyc9"], "slots": 8 }
+  ]
+}

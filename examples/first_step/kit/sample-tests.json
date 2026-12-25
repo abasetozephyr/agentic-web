@@ -1,0 +1,59 @@
+{
+  "tests": [
+    {
+      "id": "valid-england-wales",
+      "input": "rule-pack.template.json",
+      "expected": {
+        "valid": true,
+        "previewCurrency": "GBP",
+        "fees": [
+          { "id": "standard", "amount": 12.5 },
+          { "id": "with-search", "amount": 16 }
+        ]
+      }
+    },
+    {
+      "id": "edited-fee-without-code-change",
+      "input": "rule-pack.template.json with fees[0].amount changed to 13 and examples[0].expectedAmount changed to 13",
+      "expected": {
+        "valid": true,
+        "fees": [{ "id": "standard", "amount": 13 }]
+      }
+    },
+    {
+      "id": "malformed-pack",
+      "input": {
+        "jurisdiction": "",
+        "purpose": "Sample",
+        "certification": "maybe",
+        "officialSource": "http://example.org",
+        "reviewDate": "2026-13-40",
+        "version": "",
+        "currency": "pounds",
+        "fees": [],
+        "examples": []
+      },
+      "expected": {
+        "valid": false,
+        "errorFields": ["jurisdiction", "purpose", "certification", "officialSource", "reviewDate", "version", "currency", "issuer", "fees", "examples"]
+      }
+    },
+    {
+      "id": "example-amount-mismatch",
+      "input": "rule-pack.template.json with examples[0].expectedAmount changed to 99",
+      "expected": {
+        "valid": false,
+        "errorFields": ["examples[0].expectedAmount"]
+      }
+    },
+    {
+      "id": "ireland-baseline",
+      "input": "built-in Ireland baseline from js/issuance.js",
+      "expected": {
+        "certifiedCopy": { "amount": 20, "currency": "EUR" },
+        "researchCopy": { "amount": 5, "currency": "EUR", "certified": false },
+        "standardRouteToNyc": { "amount": 25, "currency": "EUR" }
+      }
+    }
+  ]
+}

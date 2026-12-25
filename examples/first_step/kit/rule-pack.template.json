@@ -1,0 +1,36 @@
+{
+  "jurisdiction": "England and Wales",
+  "purpose": "Birth certificate issuance guide",
+  "certification": "certified",
+  "officialSource": "https://www.gov.uk/order-copy-birth-death-marriage-certificate",
+  "reviewDate": "2026-12-24",
+  "version": "ew-2026.12.24",
+  "currency": "GBP",
+  "issuer": "General Register Office (GRO)",
+  "fees": [
+    {
+      "id": "standard",
+      "label": "Standard certificate",
+      "amount": 12.5,
+      "dispatch": "Sent 4 days after you apply"
+    },
+    {
+      "id": "with-search",
+      "label": "Without an index reference, including the search fee",
+      "amount": 16,
+      "dispatch": "Sent 15 working days after you apply"
+    }
+  ],
+  "examples": [
+    {
+      "input": "GRO index reference available",
+      "expectedOutcome": "Standard certificate",
+      "expectedAmount": 12.5
+    },
+    {
+      "input": "No index reference",
+      "expectedOutcome": "Certificate including one search",
+      "expectedAmount": 16
+    }
+  ]
+}

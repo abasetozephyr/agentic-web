@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "first_step_planner",
+      "front_man": "first_step_planner_assistant",
+      "aliases": [
+        "first_step_planner",
+        "first_step_planner_assistant"
+      ],
+      "url": "first_step_planner"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

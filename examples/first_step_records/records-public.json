@@ -1,0 +1,40 @@
+{
+  "version": "issuance-2026.12.24",
+  "reviewed": "2026-12-24",
+  "note": "Public issuance data for the cross-site consent check. No personal data.",
+  "regions": [
+    {
+      "id": "nyc",
+      "name": "New York City (five boroughs)",
+      "certified": true,
+      "fees": [
+        { "id": "in-person", "amount": 17.75, "currency": "USD" },
+        { "id": "mail", "amount": 22.5, "currency": "USD" },
+        { "id": "online", "amount": 24.3, "currency": "USD" }
+      ],
+      "official": "https://www.nyc.gov/site/doh/services/birth-death-records-ordering.page"
+    },
+    {
+      "id": "ie",
+      "name": "Republic of Ireland",
+      "certified": true,
+      "fees": [
+        { "id": "standard", "amount": 20, "currency": "EUR" },
+        { "id": "research", "amount": 5, "currency": "EUR" },
+        { "id": "authentication", "amount": 10, "currency": "EUR" }
+      ],
+      "official": "https://www2.hse.ie/services/births-deaths-and-marriages/order/birth-certificate/"
+    },
+    {
+      "id": "ew",
+      "name": "England and Wales",
+      "certified": true,
+      "fees": [
+        { "id": "standard", "amount": 12.5, "currency": "GBP" },
+        { "id": "with-search", "amount": 16, "currency": "GBP" },
+        { "id": "priority", "amount": 38.5, "currency": "GBP" }
+      ],
+      "official": "https://www.gov.uk/order-copy-birth-death-marriage-certificate"
+    }
+  ]
+}

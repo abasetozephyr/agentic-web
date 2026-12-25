@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community Desk confirmation</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./confirm-change.js"></script>
+</head>
+<body class="confirm-box">
+  <h1 id="heading"></h1>
+  <p id="origin-note" class="small muted"></p>
+  <div id="status" class="card" role="status" aria-live="polite"></div>
+  <div class="confirm-grid">
+    <section class="card">
+      <h2 id="current-heading"></h2>
+      <ul id="current-list"></ul>
+    </section>
+    <section class="card">
+      <h2 id="proposed-heading"></h2>
+      <ul id="proposed-list"></ul>
+    </section>
+  </div>
+  <p id="request-meta" class="small muted"></p>
+  <div class="row">
+    <button type="button" id="confirm"></button>
+    <button type="button" id="cancel"></button>
+  </div>
+</body>
+</html>

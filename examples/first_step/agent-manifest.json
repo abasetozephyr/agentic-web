@@ -1,0 +1,81 @@
+{
+  "brand": "First Step Global Planner Assistant",
+  "networks": [
+    {
+      "name": "first_step_planner",
+      "front_man": "first_step_planner_assistant",
+      "hocon": "./first_step_planner.network.json",
+      "description": "Ask about the published IDNYC rules, NYC birth records, certificate issuance and visit hours.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Does an expired foreign passport count for IDNYC, and for how long?",
+        "How much does a certified Irish birth certificate cost to post to New York?",
+        "Which IDNYC enrollment centers have walk-in days?",
+        "What does a NYC birth certificate cost in person, and can I pay cash?",
+        "Can you tell me whether my own documents qualify for IDNYC?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://agentic-web-er3d--preview.freemilk.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "first_step_planner",
+    "front_man": "first_step_planner_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#007666"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "first_step_planner",
+        "front_man": "first_step_planner_assistant",
+        "aliases": [
+          "first_step_planner",
+          "first_step_planner_assistant"
+        ],
+        "url": "first_step_planner"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_idnyc_rules",
+      "get_issuance_rules",
+      "get_visit_locations",
+      "get_guide_links"
+    ]
+  }
+}

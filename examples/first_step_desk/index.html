@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fictional Community Desk · signing sessions</title>
+  <meta name="description" content="A clearly fictional Community Desk sample with letter services and signing sessions for the First Step Global demo.">
+  <meta name="theme-color" content="#5b3fa8">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./assistant.css">
+  <script type="module" src="./desk.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#desk">Skip to content</a>
+  <header>
+    <div class="wrap masthead">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#5b3fa8"/><path fill="#e4dbff" d="M9 12h18v3H9zM9 18h18v3H9zM9 24h10v3H9z"/></svg>
+        Community Desk
+      </div>
+      <span class="fiction">Fictional sample</span>
+    </div>
+  </header>
+
+  <main class="wrap" id="desk">
+    <section class="hero">
+      <h1 id="title">Letter services and signing sessions</h1>
+      <p id="lede"></p>
+    </section>
+
+    <section class="panel stack" aria-labelledby="letters-heading">
+      <h2 id="letters-heading"></h2>
+      <div id="letters" class="stack"></div>
+    </section>
+
+    <section class="panel stack" aria-labelledby="sessions-heading">
+      <div class="row between">
+        <h2 id="sessions-heading"></h2>
+        <span id="version-pill" class="pill"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="sessions"></table>
+      </div>
+      <p id="sessions-note" class="small muted"></p>
+      <p id="change-status" class="small"></p>
+    </section>
+
+    <section class="panel stack" aria-labelledby="links-heading">
+      <h2 id="links-heading"></h2>
+      <p><a href="../first_step/index.html" id="planner-link"></a></p>
+      <p><a href="../first_step_records/index.html" id="records-link"></a></p>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the Community Desk assistant</h2>
+      <p id="assistant-lede">Ask about the fictional letter services and signing sessions. Everything here is a fictional sample.</p>
+      <p class="assistant-note" id="assistant-note">Your typed messages go to the LLM provider you choose in the settings below, together with the public fictional schedule. No applicant data exists on this page.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. The desk still works.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <footer>
+      <p id="footer-note"></p>
+    </footer>
+  </main>
+</body>
+</html>

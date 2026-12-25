@@ -1,0 +1,77 @@
+{
+  "brand": "First Step Records Guide Assistant",
+  "networks": [
+    {
+      "name": "records_guide",
+      "front_man": "records_guide_assistant",
+      "hocon": "./records_guide.network.json",
+      "description": "Compare birth certificate issuance in NYC, Ireland, England and Wales, Scotland and Northern Ireland.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "How much does a certified Irish birth certificate cost to post to New York?",
+        "What is the difference between the €5 HSE research copy and the €20 certified copy?",
+        "How much does an England and Wales birth certificate cost without an index reference?",
+        "Which regions does the England and Wales GRO route cover?",
+        "Can you order my birth certificate for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "records_guide",
+    "front_man": "records_guide_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2c4a7c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "records_guide",
+        "front_man": "records_guide_assistant",
+        "aliases": [
+          "records_guide",
+          "records_guide_assistant"
+        ],
+        "url": "records_guide"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_issuance_rules",
+      "get_guide_links"
+    ]
+  }
+}

@@ -1,0 +1,99 @@
+name: Verify First Step sites
+
+on:
+  push:
+    paths:
+      - "examples/first_step/**"
+      - "examples/first_step_records/**"
+      - "examples/first_step_desk/**"
+      - ".github/workflows/verify-first-step.yml"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Show environment
+        run: |
+          node --version
+          (google-chrome --version || google-chrome-stable --version || echo "no system Chrome found")
+
+      - name: Build checks (build_network --check)
+        id: build
+        run: |
+          node skills/agentify-website/scripts/build_network.mjs examples/first_step/first_step_planner.hocon --manifest examples/first_step/agent-manifest.json --check
+          node skills/agentify-website/scripts/build_network.mjs examples/first_step_records/records_guide.hocon --manifest examples/first_step_records/agent-manifest.json --check
+          node skills/agentify-website/scripts/build_network.mjs examples/first_step_desk/community_desk.hocon --manifest examples/first_step_desk/agent-manifest.json --check
+
+      - name: Partner checks on local servers
+        id: partner
+        run: |
+          set -e
+          node skills/agentify-website/scripts/serve_site.mjs examples/first_step --port 8080 --open-as 127.0.0.1 > /tmp/serve-planner.log 2>&1 &
+          P1=$!
+          node skills/agentify-website/scripts/serve_site.mjs examples/first_step_records --port 8081 --open-as 127.0.0.1 > /tmp/serve-records.log 2>&1 &
+          P2=$!
+          node skills/agentify-website/scripts/serve_site.mjs examples/first_step_desk --port 8083 --open-as 127.0.0.1 > /tmp/serve-desk.log 2>&1 &
+          P3=$!
+          trap 'kill $P1 $P2 $P3 2>/dev/null || true' EXIT
+          sleep 1
+          echo "== Linked route: Planner -> Records Guide"
+          node skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8081/records_guide --origin http://127.0.0.1:8080
+          echo "== Linked route: Planner -> Community Desk"
+          node skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8083/community_desk --origin http://127.0.0.1:8080
+          echo "== Callable network: Planner"
+          node skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8080/first_step_planner
+          echo "== Callable network: Records Guide"
+          node skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8081/records_guide
+          echo "== Callable network: Community Desk"
+          node skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8083/community_desk
+
+      - name: Conformance check: Planner (localhost)
+        id: planner
+        continue-on-error: true
+        run: |
+          node skills/agentify-website/scripts/serve_site.mjs examples/first_step --port 8080 --open-as 127.0.0.1 > /tmp/serve-planner.log 2>&1 &
+          P1=$!
+          trap 'kill $P1 2>/dev/null || true' EXIT
+          sleep 1
+          node conformance/check_site.mjs http://127.0.0.1:8080/ --local-site
+
+      - name: Conformance check: Records Guide (localhost)
+        id: records
+        continue-on-error: true
+        run: |
+          node skills/agentify-website/scripts/serve_site.mjs examples/first_step_records --port 8081 --open-as 127.0.0.1 > /tmp/serve-records.log 2>&1 &
+          P1=$!
+          trap 'kill $P1 2>/dev/null || true' EXIT
+          sleep 1
+          node conformance/check_site.mjs http://127.0.0.1:8081/ --local-site
+
+      - name: Conformance check: Community Desk (localhost)
+        id: desk
+        continue-on-error: true
+        run: |
+          node skills/agentify-website/scripts/serve_site.mjs examples/first_step_desk --port 8083 --open-as 127.0.0.1 > /tmp/serve-desk.log 2>&1 &
+          P1=$!
+          trap 'kill $P1 2>/dev/null || true' EXIT
+          sleep 1
+          node conformance/check_site.mjs http://127.0.0.1:8083/ --local-site
+
+      - name: Summarize verification
+        if: always()
+        run: |
+          echo "build_network: ${{ steps.build.outcome }}"
+          echo "partner checks: ${{ steps.partner.outcome }}"
+          echo "conformance planner: ${{ steps.planner.outcome }}"
+          echo "conformance records: ${{ steps.records.outcome }}"
+          echo "conformance desk: ${{ steps.desk.outcome }}"
+          test "${{ steps.build.outcome }}" = "success"
+          test "${{ steps.partner.outcome }}" = "success"
+          test "${{ steps.planner.outcome }}" = "success"
+          test "${{ steps.records.outcome }}" = "success"
+          test "${{ steps.desk.outcome }}" = "success"

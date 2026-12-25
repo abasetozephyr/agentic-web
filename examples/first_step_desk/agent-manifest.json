@@ -1,0 +1,78 @@
+{
+  "brand": "Community Desk Assistant (fictional sample)",
+  "networks": [
+    {
+      "name": "community_desk",
+      "front_man": "community_desk_assistant",
+      "hocon": "./community_desk.network.json",
+      "description": "Ask about the fictional Community Desk letter services and signing sessions. Everything is fictional.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What signing sessions does the fictional Community Desk publish?",
+        "What is the difference between the IDNYC-8 and IDNYC-9 letters?",
+        "How many days before the visit can a care-of letter be signed?",
+        "Can you add a new signing session for me?",
+        "Is this desk real?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "community_desk",
+    "front_man": "community_desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#5b3fa8"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "community_desk",
+        "front_man": "community_desk_assistant",
+        "aliases": [
+          "community_desk",
+          "community_desk_assistant"
+        ],
+        "url": "community_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_desk_schedule",
+      "get_letter_services",
+      "get_guide_links"
+    ]
+  }
+}

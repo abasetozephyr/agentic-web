@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="First Step">
+  <rect width="512" height="512" rx="112" fill="#007666"/>
+  <rect x="96" y="316" width="96" height="100" rx="14" fill="#bef8d9"/>
+  <rect x="208" y="212" width="96" height="204" rx="14" fill="#8fe3c2"/>
+  <rect x="320" y="96" width="104" height="320" rx="16" fill="#ffffff"/>
+  <path d="M152 232h84M152 232l30-30M152 232l30 30" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

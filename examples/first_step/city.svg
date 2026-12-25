@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 174" fill="none">
+  <defs>
+    <pattern id="rows" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M2 2h3v4H2z" fill="#D0F1DF"/></pattern>
+    <pattern id="stripes" width="6" height="10" patternUnits="userSpaceOnUse"><path d="M2 0v10" stroke="#B1E7D6" stroke-width="2"/></pattern>
+    <g id="tower" fill="#165860" fill-rule="evenodd">
+      <path d="M0 163V83h2v-8h4v5h19v-5h4v8h2v80h-5v-53l-4-7-4 7v53h-5v-53l-4-7-4 7v53z"/>
+      <path d="M-2 84h35v4H-2zm0 10h35v3H-2z"/>
+    </g>
+  </defs>
+  <circle cx="337" cy="79" r="58" fill="#FFD27C"/>
+  <path d="M13 73h89a14 14 0 0 0-17-9 21 21 0 0 0-39 4 13 13 0 0 0-13 5m354-28h87q-3-11-16-9c-6-22-36-19-40 2q-9-3-15 7" fill="#F7FFFA"/>
+  <path d="M32 150v-16h20v-16h17V97h26v32h9V89h15V77h6V65h3v12h9v45h18V70h22v36h23V87h21v26h21V69h26v48h18V87h31v17h19V72h21v38h16V62h25v39h28V86h22V61h14v35h26v78H32z" fill="#B0E3D4"/>
+  <path d="M69 97h26v38H69zm90-27h15v58h-15zm86 0h19v41h-19zm134-5h14v65h-14zm52 22h13v37h-13z" fill="url(#rows)"/>
+  <path d="M71 165v-34h20v-16h27v35h12V97h39v26h13V68h4V51h6V35h7V11h2v24h7v16h6v17h4v75h15v-40h29v35h11V79h26v48h12v-22h31v26h14v-31h39v30h16V75h20v78h16v-43h18V80h16v94H71z" fill="#54B7A7"/>
+  <path d="M92 119h24v31H92zm44-18h25v26h-25zm101 6h21v27h-21zm40-21h17v50h-17zm82 20h25v41h-25zm56-27h12v76h-12z" fill="url(#rows)"/>
+  <path d="M187 69h26v72h-26zm6-16h14v16h-14z" fill="url(#stripes)"/>
+  <path d="M90 170v-29h22v-9h14v10h20v-15h32v-22h21v38h11v-25h22v24h27v-19h19v26h23v-27h30v20h53v-28h18v28h45v-28h24v22h10v39z" fill="#258A81"/>
+  <g stroke="#165860" stroke-width="2" stroke-linejoin="round">
+    <path d="M54 144q49-10 88-60 118 97 268 0 29 32 70 43"/>
+    <path d="M61 147q54-3 81-63 46 82 268 52M410 84q-42 78-268 57M410 84q21 50 70 52" stroke-width="1.2"/>
+    <path d="M76 139v11m12-16v16m12-24v22m12-30v29m12-40v39m36-46v45m12-37v37m12-29v29m12-23v22m12-17v17m12-13v12m12-9v9m12-7v7m12-5v5m12-5v5m12-5v4m12-5v5m12-7v7m12-10v9m12-13v12m12-16v16m12-21v20m12-27v26m12-32v32m12-39v38m36-39v37m12-28v28m12-20v19m12-14v14m12-10v10" stroke-width="1.3"/>
+    <path d="M0 157q176-20 480-20v8q-293 0-480 14" fill="#165860"/>
+  </g>
+  <use href="#tower" x="125"/><use href="#tower" x="394"/>
+  <path fill="#80CFC0" d="M0 164h47l39-5 22 2 53-3h319v16H0z"/>
+  <path stroke="#DAF7EA" stroke-linecap="round" stroke-width="2" d="M33 167h50m8 3h44m134-6h80m-16 5h27m-74 1h23m121-5h30"/>
+  <path d="M105 43q8-3 13 5 3-9 11-8m112-6q6-2 10 4 3-8 10-7m-3 19q6-2 9 4 3-6 8-6" stroke="#287570" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

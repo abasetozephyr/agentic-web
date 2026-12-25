@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>First Step Records Guide · certificate issuance</title>
+  <meta name="description" content="An unofficial standalone guide comparing birth certificate issuance in New York City, the Republic of Ireland, England and Wales, Scotland and Northern Ireland.">
+  <meta name="theme-color" content="#2c4a7c">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./assistant.css">
+  <script type="module" src="./guide.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#guide">Skip to content</a>
+  <header>
+    <div class="wrap masthead">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2c4a7c"/><path fill="#cfe0ff" d="M8 9h20v4H8zM8 17h20v2H8zM8 23h13v2H8z"/><path fill="white" d="M27 19l4 4-4 4z"/></svg>
+        First Step Records Guide
+      </div>
+      <div class="tools">
+        <span class="notice">Unofficial guide</span>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" id="lang-en" class="lang" data-lang="en">EN</button>
+          <button type="button" id="lang-es" class="lang" data-lang="es">ES</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="guide">
+    <section class="hero">
+      <h1 id="title">Birth certificate issuance guide</h1>
+      <p id="lede">Compare who issues a certified birth certificate and what it costs, in each issuer's own currency. Issuance is kept separate from IDNYC acceptance points.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="regions-heading">
+      <h2 id="regions-heading">Issuing region</h2>
+      <div id="region-tabs" class="tabs" role="group" aria-label="Issuing region"></div>
+      <div id="region-card" class="stack" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel stack" aria-labelledby="trap-heading">
+      <h2 id="trap-heading">The €5 trap</h2>
+      <div id="trap"></div>
+    </section>
+
+    <section class="panel stack" aria-labelledby="links-heading">
+      <h2 id="links-heading">Related sites</h2>
+      <p id="related-note"></p>
+      <p><a id="planner-link" href="../first_step/index.html">Open the First Step Planner</a></p>
+      <p><a id="desk-link" href="../first_step_desk/index.html">Open the fictional Community Desk</a></p>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the Records Guide assistant</h2>
+      <p id="assistant-lede">Ask about certificate issuance costs and certification for NYC, Ireland, England and Wales, Scotland and Northern Ireland.</p>
+      <p class="assistant-note" id="assistant-note">Your typed messages go to the LLM provider you choose in the settings below, together with the public issuance data it reads. This page has no personal data to send.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. The guide still works.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <footer>
+      <p id="footer-note"></p>
+      <div id="footer-sources" class="sources"></div>
+    </footer>
+  </main>
+</body>
+</html>

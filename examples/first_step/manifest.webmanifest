@@ -1,0 +1,26 @@
+{
+  "name": "First Step Global — document recovery planner",
+  "short_name": "First Step",
+  "description": "An unofficial, privacy-first planner for IDNYC documents and NYC birth certificate recovery.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fbfa",
+  "theme_color": "#007666",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
