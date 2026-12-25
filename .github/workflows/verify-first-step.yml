@@ -54,7 +54,7 @@ jobs:
           echo "== Callable network: Community Desk"
           node skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8083/community_desk
 
-      - name: Conformance check: Planner (localhost)
+      - name: "Conformance check: Planner (localhost)"
         id: planner
         continue-on-error: true
         run: |
@@ -64,7 +64,7 @@ jobs:
           sleep 1
           node conformance/check_site.mjs http://127.0.0.1:8080/ --local-site
 
-      - name: Conformance check: Records Guide (localhost)
+      - name: "Conformance check: Records Guide (localhost)"
         id: records
         continue-on-error: true
         run: |
@@ -74,7 +74,7 @@ jobs:
           sleep 1
           node conformance/check_site.mjs http://127.0.0.1:8081/ --local-site
 
-      - name: Conformance check: Community Desk (localhost)
+      - name: "Conformance check: Community Desk (localhost)"
         id: desk
         continue-on-error: true
         run: |
