@@ -61,7 +61,7 @@ issue). Run the commands above or re-run the workflow once that is resolved.
 ## Hosting headers
 
 - `Access-Control-Allow-Origin: *` on `agent-manifest.json`, `*.network.json`, `links.json`,
-  `agent-mcp.json`, `.well-known/*`, `bridge/*`, `records-public.json` and `desk-public.json`.
+  `agent-mcp.json`, `.well-known/*`, `bridge/*`, `records-public.json`, `desk-public.json` and `help-directory.json`.
 - Do not send `X-Frame-Options: DENY` or a CSP `frame-ancestors` that blocks the origin on
   `bridge/action-bridge.html` or `first_step_desk/confirm-change.html`.
 - HTTPS everywhere.
@@ -140,7 +140,21 @@ bridge shares the schedule and letters with `"*"`. All data is fictional.
 - **Lab**: the Barrier Lab (12 fixed fictional cases before and after the fictional desk
   change) and the isolated Rule Pack Lab with the reusable kit in `kit/`.
 - **Bilingual**: English and Spanish throughout; switching language keeps selections and
-  keeps the fictional sample separate from a personal session.
+  keeps the fictional sample separate from a personal session. Additional draft languages
+  (Arabic, Chinese, French and Bengali) cover the navigation, Help Finder, rules replay,
+  reminders and print headings, with Arabic in right-to-left layout. Detailed rule text
+  falls back to English and the UI labels these as draft translations until human review.
+- **Community Help Finder**: a separate Help tab reads the fictional Community Desk's
+  public `help-directory.json` only after a consent card shows the destination and fixed
+  request. Filters by borough, language and need run in the browser and are not sent.
+  Every entry is labelled fictional; no real organizations, addresses or phone numbers.
+- **Rules-change replay**: a separate Replay tab compares the current rules with two
+  clearly illustrative utility-bill window changes (45 or 75 days) on five fixed fictional
+  cases. It shows reopened, closed and unchanged routes, never mutates the Planner pack or
+  session, and states that any real adoption needs an official source and human review.
+- **Expiry reminders**: the Visit tab can download a small `.ics` calendar file with
+  generic reminders before a dated proof or signing letter window ends. It contains no
+  document names or personal details and creates no server notifications.
 - **Installable and offline**: web app manifest, standalone layout, platform install
   instructions, and a service worker that caches only the allowlist in `sw.js` — never
   selections, chat, audio, keys or partner replies. Offline mode disables remote actions

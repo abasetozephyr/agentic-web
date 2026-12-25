@@ -3,7 +3,8 @@
 // circumstance the visitor did not select, is ever printed.
 
 import { REVIEWED, SOURCES, STAFF_FACTS } from "./rules.js";
-import { formatDate, formatMoney, pick } from "./i18n.js";
+import { formatDate, formatMoney, isRtl, pick } from "./i18n.js";
+import { PRINT_EXTRA } from "./translations.js";
 import { evaluateBirth, evaluateIdnyc, BIRTH_PROOF_TYPES } from "./plan.js";
 
 function heldNames(session, lang, docs) {
@@ -28,48 +29,58 @@ export function buildPrintModel({ session, lang, mode, refDate }) {
   const idnyc = isBirth ? null : evaluateIdnyc(session, lang, refDate);
   const birth = isBirth ? evaluateBirth(session, lang, refDate) : null;
   const visitDate = session.visit?.date || "";
-  const t = {
-    en: {
-      titleIdnyc: "IDNYC document checklist",
-      titleBirth: "NYC birth certificate checklist",
-      nextOnly: "My next step",
-      official: "Unofficial guide",
-      reviewed: "Rules reviewed",
-      visit: "Proposed visit (not booked)",
-      bring: "What to bring",
-      steps: "Steps",
-      questions: "Questions for staff or 311",
-      script: "What to say at the desk",
-      sources: "Official sources",
-      noDocs: "No documents selected yet.",
-      none: "None",
-      full: "Full checklist",
-      discreet: "Next step only",
-      languageAssist: "Free language help",
-    },
-    es: {
-      titleIdnyc: "Lista de documentos para IDNYC",
-      titleBirth: "Lista para el acta de nacimiento de NYC",
-      nextOnly: "Mi próximo paso",
-      official: "Guía no oficial",
-      reviewed: "Reglas revisadas",
-      visit: "Visita propuesta (no reservada)",
-      bring: "Qué llevar",
-      steps: "Pasos",
-      questions: "Preguntas para el personal o el 311",
-      script: "Qué decir en la ventanilla",
-      sources: "Fuentes oficiales",
-      noDocs: "Aún no hay documentos seleccionados.",
-      none: "Ninguna",
-      full: "Lista completa",
-      discreet: "Solo el próximo paso",
-      languageAssist: "Ayuda gratis con idiomas",
-    },
-  }[lang === "es" ? "es" : "en"];
+  const baseStrings = {
+    titleIdnyc: "IDNYC document checklist",
+    titleBirth: "NYC birth certificate checklist",
+    nextOnly: "My next step",
+    official: "Unofficial guide",
+    reviewed: "Rules reviewed",
+    visit: "Proposed visit (not booked)",
+    bring: "What to bring",
+    steps: "Steps",
+    questions: "Questions for staff or 311",
+    script: "What to say at the desk",
+    sources: "Official sources",
+    noDocs: "No documents selected yet.",
+    none: "None",
+    full: "Full checklist",
+    discreet: "Next step only",
+    languageAssist: "Free language help",
+  };
+  const esStrings = {
+    titleIdnyc: "Lista de documentos para IDNYC",
+    titleBirth: "Lista para el acta de nacimiento de NYC",
+    nextOnly: "Mi próximo paso",
+    official: "Guía no oficial",
+    reviewed: "Reglas revisadas",
+    visit: "Visita propuesta (no reservada)",
+    bring: "Qué llevar",
+    steps: "Pasos",
+    questions: "Preguntas para el personal o el 311",
+    script: "Qué decir en la ventanilla",
+    sources: "Fuentes oficiales",
+    noDocs: "Aún no hay documentos seleccionados.",
+    none: "Ninguna",
+    full: "Lista completa",
+    discreet: "Solo el próximo paso",
+    languageAssist: "Ayuda gratis con idiomas",
+  };
+  const t = lang === "es" ? esStrings : { ...baseStrings, ...(PRINT_EXTRA[lang] || {}) };
+  const draft = Boolean(PRINT_EXTRA[lang]);
+  const sheetLabels = {
+    whatToBring: { en: "What to bring", es: "Qué llevar", ...Object.fromEntries(Object.entries(PRINT_EXTRA).map(([code, value]) => [code, value.bring])) },
+    nextStep: { en: "Next step", es: "Próximo paso", ...Object.fromEntries(Object.entries(PRINT_EXTRA).map(([code, value]) => [code, value.discreet])) },
+    steps: { en: "Steps", es: "Pasos", ...Object.fromEntries(Object.entries(PRINT_EXTRA).map(([code, value]) => [code, value.steps])) },
+    staffQuestions: { en: "Questions for staff or 311", es: "Preguntas para el personal o el 311", ...Object.fromEntries(Object.entries(PRINT_EXTRA).map(([code, value]) => [code, value.questions])) },
+    deskScript: { en: "What to say at the desk", es: "Qué decir en la ventanilla", ...Object.fromEntries(Object.entries(PRINT_EXTRA).map(([code, value]) => [code, value.script])) },
+    officialSources: { en: "Official sources", es: "Fuentes oficiales", ...Object.fromEntries(Object.entries(PRINT_EXTRA).map(([code, value]) => [code, value.sources])) },
+  };
 
   const model = {
     lang,
     mode,
+    draft,
+    labels: sheetLabels,
     title: mode === "discreet" ? t.nextOnly : (isBirth ? t.titleBirth : t.titleIdnyc),
     metaLine: `${t.official} · ${t.reviewed} ${formatDate(lang, REVIEWED)} · ${isBirth ? "doh-2026.12.24" : "idnyc-2026.12.24"}`,
     visitLine: visitDate ? `${t.visit}: ${formatDate(lang, visitDate, "long")}` : "",
@@ -121,7 +132,9 @@ export function buildPrintModel({ session, lang, mode, refDate }) {
     ];
     model.script = lang === "es"
       ? "Hola. Nací en la ciudad de Nueva York y pido mi propia acta de nacimiento. Quiero confirmar qué documentos necesito y cómo pagar (sin efectivo). ¿Pueden ayudarme con un intérprete gratis si hace falta?"
-      : "Hello. I was born in New York City and I am ordering my own birth certificate. I want to confirm which documents I need and how to pay (no cash). Can you help me with a free interpreter if needed?";
+      : (PRINT_EXTRA[lang]?.scriptBirth
+        ? PRINT_EXTRA[lang].scriptBirth
+        : "Hello. I was born in New York City and I am ordering my own birth certificate. I want to confirm which documents I need and how to pay (no cash). Can you help me with a free interpreter if needed?");
     return model;
   }
 
@@ -147,13 +160,26 @@ export function buildPrintModel({ session, lang, mode, refDate }) {
   if (visitDate) model.sources.push({ label: pick(lang, SOURCES.locations.label), url: SOURCES.locations.url });
   model.script = lang === "es"
     ? `Hola. Solicito mi primera tarjeta IDNYC. Traigo: ${documentNames.join(", ") || "los documentos que tengo"}. ${idnyc.evaluation.met ? "¿Está completa mi documentación?" : "¿Qué documento puede cubrir lo que falta?"}`
-    : `Hello. I am applying for my first IDNYC card. I have: ${documentNames.join(", ") || "the documents I have"}. ${idnyc.evaluation.met ? "Do these documents meet the requirements?" : "Which document can cover what is missing?"}`;
+    : (PRINT_EXTRA[lang]?.scriptIdnyc
+      ? PRINT_EXTRA[lang].scriptIdnyc.replace("{docs}", documentNames.join(", ") || PRINT_EXTRA[lang].fallbackDocs).replace("{ask}", idnyc.evaluation.met ? PRINT_EXTRA[lang].scriptAskReady : PRINT_EXTRA[lang].scriptAskMissing)
+      : `Hello. I am applying for my first IDNYC card. I have: ${documentNames.join(", ") || "the documents I have"}. ${idnyc.evaluation.met ? "Do these documents meet the requirements?" : "Which document can cover what is missing?"}`);
   return model;
 }
 
 export function renderPrintSheet(model) {
+  const lang = model.lang === "es" ? "es" : model.lang;
+  const labels = model.labels || {
+    whatToBring: { en: "What to bring", es: "Qué llevar" },
+    nextStep: { en: "Next step", es: "Próximo paso" },
+    steps: { en: "Steps", es: "Pasos" },
+    staffQuestions: { en: "Questions for staff or 311", es: "Preguntas para el personal o el 311" },
+    deskScript: { en: "What to say at the desk", es: "Qué decir en la ventanilla" },
+    officialSources: { en: "Official sources", es: "Fuentes oficiales" },
+  };
+  const label = key => pick(lang, labels[key]);
   const sheet = document.createElement("article");
   sheet.className = "print-sheet";
+  sheet.dir = isRtl(lang) ? "rtl" : "ltr";
   const h1 = document.createElement("h1");
   h1.textContent = model.title;
   const meta = document.createElement("p");
@@ -163,7 +189,7 @@ export function renderPrintSheet(model) {
 
   if (model.bring.length) {
     const h2 = document.createElement("h2");
-    h2.textContent = { en: "What to bring", es: "Qué llevar" }[model.lang === "es" ? "es" : "en"];
+    h2.textContent = label("whatToBring");
     const ul = document.createElement("ul");
     for (const item of model.bring) {
       const li = document.createElement("li");
@@ -174,9 +200,7 @@ export function renderPrintSheet(model) {
   }
   if (model.steps.length) {
     const h2 = document.createElement("h2");
-    h2.textContent = model.mode === "discreet"
-      ? { en: "Next step", es: "Próximo paso" }[model.lang === "es" ? "es" : "en"]
-      : { en: "Steps", es: "Pasos" }[model.lang === "es" ? "es" : "en"];
+    h2.textContent = model.mode === "discreet" ? label("nextStep") : label("steps");
     const ol = document.createElement("ol");
     for (const item of model.steps) {
       const li = document.createElement("li");
@@ -187,7 +211,7 @@ export function renderPrintSheet(model) {
   }
   if (model.questions.length) {
     const h2 = document.createElement("h2");
-    h2.textContent = { en: "Questions for staff or 311", es: "Preguntas para el personal o el 311" }[model.lang === "es" ? "es" : "en"];
+    h2.textContent = label("staffQuestions");
     const ul = document.createElement("ul");
     for (const item of model.questions) {
       const li = document.createElement("li");
@@ -198,14 +222,14 @@ export function renderPrintSheet(model) {
   }
   if (model.script && model.mode !== "discreet") {
     const h2 = document.createElement("h2");
-    h2.textContent = { en: "What to say at the desk", es: "Qué decir en la ventanilla" }[model.lang === "es" ? "es" : "en"];
+    h2.textContent = label("deskScript");
     const p = document.createElement("p");
     p.className = "print-script";
     p.textContent = model.script;
     sheet.append(h2, p);
   }
   const h2 = document.createElement("h2");
-  h2.textContent = { en: "Official sources", es: "Fuentes oficiales" }[model.lang === "es" ? "es" : "en"];
+  h2.textContent = label("officialSources");
   const ul = document.createElement("ul");
   for (const source of model.sources) {
     const li = document.createElement("li");

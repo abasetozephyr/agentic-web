@@ -2,7 +2,7 @@
 // assets and reviewed public rule pack are cached. Personal selections live in
 // page memory and are never written to any cache.
 
-const CACHE_NAME = "first-step-planner-v4";
+const CACHE_NAME = "first-step-planner-v8";
 
 const CACHE_ALLOWLIST = [
   "./",
@@ -26,6 +26,10 @@ const CACHE_ALLOWLIST = [
   "./js/rehearsal.js",
   "./js/voice.js",
   "./js/lab.js",
+  "./js/translations.js",
+  "./js/rules-replay.js",
+  "./js/help.js",
+  "./js/reminders.js",
   "./js/selftest.js",
   "./site.js",
   "./site-actions.js",

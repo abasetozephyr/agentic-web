@@ -1,9 +1,33 @@
 // Small helpers for dates, language and labels. No dependencies.
 
+// Supported languages. Arabic is RTL; the other four are LTR. Additional
+// languages are labelled as draft translations in the UI until human review.
+export const LANGUAGES = [
+  { id: "en", locale: "en-US", speech: "en-US", dir: "ltr" },
+  { id: "es", locale: "es-US", speech: "es-US", dir: "ltr" },
+  { id: "ar", locale: "ar", speech: "ar-SA", dir: "rtl" },
+  { id: "zh", locale: "zh-CN", speech: "zh-CN", dir: "ltr" },
+  { id: "fr", locale: "fr-FR", speech: "fr-FR", dir: "ltr" },
+  { id: "bn", locale: "bn-BD", speech: "bn-BD", dir: "ltr" },
+];
+const LANGUAGE_MAP = Object.fromEntries(LANGUAGES.map(item => [item.id, item]));
+
+export function languageInfo(lang) {
+  return LANGUAGE_MAP[lang] || LANGUAGE_MAP.en;
+}
+
+export function isRtl(lang) {
+  return languageInfo(lang).dir === "rtl";
+}
+
+export function speechLang(lang) {
+  return languageInfo(lang).speech;
+}
+
 export function pick(lang, value) {
   if (value === null || value === undefined) return "";
   if (typeof value === "string") return value;
-  return value[lang] ?? value.en ?? "";
+  return value[lang] ?? value.en ?? value.es ?? "";
 }
 
 export function isIsoDate(value) {
@@ -67,12 +91,12 @@ export function formatDate(lang, iso, style = "medium") {
     : style === "short"
       ? { year: "2-digit", month: "short", day: "numeric", timeZone: "UTC" }
       : { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" };
-  return new Intl.DateTimeFormat(lang === "es" ? "es-US" : "en-US", options).format(new Date(ms));
+  return new Intl.DateTimeFormat(languageInfo(lang).locale, options).format(new Date(ms));
 }
 
 export function formatMoney(lang, amount, currency) {
   try {
-    return new Intl.NumberFormat(lang === "es" ? "es-US" : "en-US", {
+    return new Intl.NumberFormat(languageInfo(lang).locale, {
       style: "currency",
       currency,
       minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,

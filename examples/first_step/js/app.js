@@ -8,7 +8,7 @@ import {
 import { ISSUANCE, ISSUANCE_REVIEWED, ISSUANCE_VERSION, REGION_BY_ID } from "./issuance.js";
 import {
   BIRTH_PROOF_TYPES, PREVIEWS, SAMPLE_STEPS, SAMPLE_TODAY, addBirthProof, applyPreview, cloneSession,
-  createSession, describePreviewDiff, evaluateBirth, evaluateIdnyc, markCertificate, previewChange,
+  createSession, describePreviewDiff, evaluateBirth, evaluateIdnyc, heldEntries, markCertificate, previewChange,
   removeBirthProof, sampleIssuanceRegion, sampleSession, updateBirthProof, updateDoc, visitReference,
 } from "./plan.js";
 import {
@@ -39,6 +39,10 @@ import {
   speechEngineKind, speechRecognitionSupport, stopSpeaking, synthesisSupport,
 } from "./voice.js";
 import { runSelfTests } from "./selftest.js";
+import { UI_EXTRA } from "./translations.js";
+import { ILLUSTRATIVE_CHANGES, REPLAY_SOURCE, runRuleChangeReplay } from "./rules-replay.js";
+import { HELP_FIXED_REQUEST, fetchHelpDirectory, filterHelpDesks, helpPublicUrl } from "./help.js";
+import { buildIcs, describeReminders, downloadIcs } from "./reminders.js";
 
 const $ = id => document.getElementById(id);
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -46,7 +50,7 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 const UI = {
   en: {
     unofficial: "Unofficial guide", plan: "Plan", route: "Route", visit: "Visit", print: "Print",
-    rehearse: "Rehearse", records: "Records", lab: "Lab", ask: "Ask",
+    rehearse: "Rehearse", records: "Records", lab: "Lab", help: "Help", replay: "Replay", ask: "Ask",
     planTitle: "Plan your documents", planLede: "Select what you have, or replay the fictional sample. Nothing here is saved.",
     personal: "Personal session", sample: "Fictional sample replay",
     goalIdnyc: "My first IDNYC card", goalBirth: "My NYC birth certificate",
@@ -146,7 +150,7 @@ const UI = {
   },
   es: {
     unofficial: "Guía no oficial", plan: "Plan", route: "Ruta", visit: "Visita", print: "Imprimir",
-    rehearse: "Ensayar", records: "Registros", lab: "Laboratorio", ask: "Asistente",
+    rehearse: "Ensayar", records: "Registros", lab: "Laboratorio", help: "Ayuda", replay: "Repetición", ask: "Asistente",
     planTitle: "Planifica tus documentos", planLede: "Selecciona lo que tienes o repite la muestra ficticia. Nada se guarda.",
     personal: "Sesión personal", sample: "Repetición ficticia de ejemplo",
     goalIdnyc: "Mi primera tarjeta IDNYC", goalBirth: "Mi acta de nacimiento de NYC",
@@ -246,7 +250,34 @@ const UI = {
   },
 };
 
-const VIEWS = ["plan", "route", "visit", "print", "rehearse", "records", "lab", "ask"];
+// Draft translations for the additional languages are merged over the reviewed
+// English and Spanish strings. Detailed rule text keeps its own en/es values and
+// falls back to English until a human reviewer approves a translation.
+for (const [code, strings] of Object.entries(UI_EXTRA)) {
+  UI[code] = { ...UI.en, ...(UI[code] || {}), ...strings };
+}
+
+const UI_LANGS = [
+  { id: "en", label: "EN" },
+  { id: "es", label: "ES" },
+  { id: "ar", label: "العربية" },
+  { id: "zh", label: "中文" },
+  { id: "fr", label: "FR" },
+  { id: "bn", label: "বাংলা" },
+];
+const RTL_LANGS = new Set(["ar", "he", "fa", "ur"]);
+const SUPPORTED_LANGS = new Set(UI_LANGS.map(item => item.id));
+
+export function normalizeLang(value) {
+  const base = String(value || "").toLowerCase().split(/[-_]/)[0];
+  return SUPPORTED_LANGS.has(base) ? base : "en";
+}
+
+export function dirFor(lang) {
+  return RTL_LANGS.has(lang) ? "rtl" : "ltr";
+}
+
+const VIEWS = ["plan", "route", "visit", "print", "rehearse", "records", "lab", "help", "replay", "ask"];
 
 const state = {
   lang: "en",
@@ -282,7 +313,9 @@ const state = {
   tests: { results: null, running: false },
   offline: { online: typeof navigator !== "undefined" ? navigator.onLine : true, updateReady: false },
   install: { prompt: null, installed: false },
-  busy: false,
+  help: { borough: "", language: "", need: "", consent: false, status: "idle", message: null, data: null, source: null, query: HELP_FIXED_REQUEST },
+  replay: { changeId: ILLUSTRATIVE_CHANGES[0].id },
+  reminders: { downloaded: false, message: null },
 };
 
 const ui = key => UI[state.lang][key] ?? UI.en[key] ?? key;
@@ -312,6 +345,8 @@ function resetCurrentSession() {
   stopListening();
   stopSpeechPlayback();
   state.preview = null;
+  state.reminders = { downloaded: false, message: null };
+  state.help = { ...state.help, borough: "", language: "", need: "", consent: false, status: "idle", message: null, data: null, source: null };
   if (state.mode === "sample") {
     state.sampleStep = 0;
     state.sampleIssuer = "ie";
@@ -418,11 +453,12 @@ function renderChrome() {
       "aria-current": state.view === view ? "page" : null,
     }, ui(view)));
   }
-  for (const lang of ["en", "es"]) {
-    const button = $(`lang-${lang}`);
-    button.setAttribute("aria-pressed", String(state.lang === lang));
+  for (const lang of UI_LANGS) {
+    const button = $(`lang-${lang.id}`);
+    if (button) button.setAttribute("aria-pressed", String(state.lang === lang.id));
   }
   document.documentElement.lang = state.lang;
+  document.documentElement.dir = dirFor(state.lang);
   const net = $("net-status");
   net.textContent = state.offline.online ? ui("onlineBadge") : ui("offlineBadge");
   net.classList.toggle("offline", !state.offline.online);
@@ -439,6 +475,7 @@ function renderChrome() {
     footer.append(sourceLink(SOURCES[key]));
   }
   footer.append(h("span", { class: "small muted" }, `${ui("reviewedOn")} ${formatDate(state.lang, REVIEWED)}`));
+  if (ui("translationDraft")) footer.append(h("p", { class: "small muted", id: "translation-draft" }, ui("translationDraft")));
 }
 
 function render() {
@@ -454,6 +491,8 @@ function render() {
   else if (state.view === "rehearse") view.append(renderRehearse());
   else if (state.view === "records") view.append(renderRecords());
   else if (state.view === "lab") view.append(renderLab());
+  else if (state.view === "help") view.append(renderHelp());
+  else if (state.view === "replay") view.append(renderReplay());
   else view.append(renderAsk());
   renderPrintMirror();
   if (focusId) {
@@ -1185,7 +1224,7 @@ function renderVisit() {
   form.append(field(ui("visitDate"), h("input", {
     type: "date", id: "visit-date", value: session.visit.date || "", "data-change": "visitDate",
   })));
-  form.append(h("p", { class: "small muted" }, VISIT_FACTS.appointmentNote));
+  form.append(h("p", { class: "small muted" }, pick(state.lang, VISIT_FACTS.appointmentNote)));
   wrap.append(form);
 
   const plan = visitPlan(session, state.lang, state.today);
@@ -1226,7 +1265,7 @@ function renderVisit() {
 
   const windows = h("section", { class: "panel stack" });
   windows.append(h("h2", {}, ui("windows")));
-  windows.append(h("p", { class: "hint" }, VISIT_FACTS.windowNote));
+  windows.append(h("p", { class: "hint" }, pick(state.lang, VISIT_FACTS.windowNote)));
   if (!plan.windows.length) {
     windows.append(h("p", { class: "small muted" }, ui("windowNone")));
   } else {
@@ -1267,6 +1306,7 @@ function renderVisit() {
 
   wrap.append(renderDeskPanel(session));
   wrap.append(renderBirthVisitPanel());
+  wrap.append(renderRemindersPanel());
   return wrap;
 }
 
@@ -1384,7 +1424,7 @@ function usabilityPill(row) {
 function renderBirthVisitPanel() {
   const panel = h("section", { class: "panel stack" });
   panel.append(h("h2", {}, ui("birthVisitTitle")));
-  panel.append(callout("plain", null, h("p", {}, VISIT_FACTS.nycHealthNote), h("p", { class: "small" }, pick(state.lang, BIRTH_CERT.fees.inPerson.note))));
+  panel.append(callout("plain", null, h("p", {}, pick(state.lang, VISIT_FACTS.nycHealthNote)), h("p", { class: "small" }, pick(state.lang, BIRTH_CERT.fees.inPerson.note))));
   panel.append(h("div", { class: "sources" }, sourceLink(SOURCES.dohAppointment), sourceLink(SOURCES.dohOrdering)));
   return panel;
 }
@@ -1789,6 +1829,167 @@ function renderAsk() {
 }
 
 // ---------------------------------------------------------------------------
+// Community Help Finder (task 25)
+// ---------------------------------------------------------------------------
+
+function renderHelp() {
+  const wrap = h("div", { class: "stack" });
+  wrap.append(viewHead(ui("helpTitle"), ui("helpLede")));
+  if (ui("translationDraft")) wrap.append(callout("info", null, ui("translationDraft")));
+  wrap.append(callout("warn", ui("helpFictional"), h("p", { class: "small" }, ui("helpNote"))));
+
+  const form = h("section", { class: "panel stack" });
+  const boroughSelect = h("select", { "data-change": "helpBorough", id: "help-borough" },
+    h("option", { value: "" }, ui("helpAllBoroughs")),
+    ...BOROUGHS.map(item => h("option", { value: item.id }, pick(state.lang, item.label))),
+  );
+  boroughSelect.value = state.help.borough;
+  form.append(field(ui("helpBorough"), boroughSelect));
+
+  const languages = ["English", "Español", "Français", "العربية", "中文", "বাংলা", "Italiano"];
+  const languageSelect = h("select", { "data-change": "helpLanguage", id: "help-language" },
+    h("option", { value: "" }, ui("helpAllLanguages")),
+    ...languages.map(code => h("option", { value: code }, code)),
+  );
+  languageSelect.value = state.help.language;
+  form.append(field(ui("helpLanguage"), languageSelect));
+
+  const needSelect = h("select", { "data-change": "helpNeed", id: "help-need" },
+    h("option", { value: "" }, ui("helpNeedAny")),
+    h("option", { value: "id-documents" }, ui("helpNeedId")),
+    h("option", { value: "birth-certificate" }, ui("helpNeedBirth")),
+    h("option", { value: "appointment-help" }, ui("helpNeedAppointment")),
+    h("option", { value: "language-support" }, ui("helpNeedLanguage")),
+  );
+  needSelect.value = state.help.need;
+  form.append(field(ui("helpNeed"), needSelect));
+  wrap.append(form);
+
+  const contact = h("section", { class: "panel stack" });
+  contact.append(h("h3", {}, ui("helpDestination")), h("p", { class: "small" }, displayUrl(helpPublicUrl(SITES.desk))));
+  contact.append(h("h3", {}, ui("helpRequest")), h("pre", { class: "transcript" }, JSON.stringify(HELP_FIXED_REQUEST, null, 2)));
+  if (state.help.consent) {
+    const card = h("div", { class: "card stack" });
+    card.append(h("h3", {}, ui("helpConsentTitle")));
+    card.append(h("p", { class: "small" }, ui("helpConsentBody")));
+    card.append(h("div", { class: "btn-row", style: "display:flex;gap:8px" },
+      btn(ui("allow"), "help-allow", { class: "btn-primary btn-small", disabled: state.help.status === "loading" || !state.offline.online }),
+      btn(ui("decline"), "help-decline", { class: "btn-ghost btn-small" }),
+    ));
+    contact.append(card);
+  } else {
+    contact.append(btn(ui("helpAsk"), "help-ask", { class: "btn-secondary", disabled: !state.offline.online }));
+    if (!state.offline.online) contact.append(h("p", { class: "small muted" }, ui("offlineBadge")));
+  }
+  wrap.append(contact);
+
+  if (state.help.status === "loading") wrap.append(callout("info", null, ui("helpLoading")));
+  else if (state.help.status === "declined") wrap.append(callout("warn", null, ui("helpDeclined")));
+  else if (state.help.status === "error") wrap.append(callout("warn", null, ui("helpError")));
+  else if (state.help.status === "ready" && state.help.data) {
+    const result = h("section", { class: "panel stack", role: "status" });
+    result.append(callout("ok", null, `${ui("helpSource")}: ${displayUrl(state.help.source)} · v${state.help.data.version} · ${ui("reviewedOn")} ${formatDate(state.lang, state.help.data.reviewed)}`));
+    const matches = filterHelpDesks(state.help.data.desks, { borough: state.help.borough, language: state.help.language, need: state.help.need });
+    result.append(h("h3", {}, `${ui("helpResults")} (${matches.length})`));
+    if (!matches.length) result.append(h("p", { class: "small muted" }, ui("helpNoResults")));
+    for (const desk of matches) {
+      result.append(h("div", { class: "card stack" },
+        h("strong", {}, desk.name),
+        h("p", { class: "small" }, `${ui("helpBoroughsLabel")}: ${desk.boroughs.join(", ")} · ${ui("helpLanguagesLabel")}: ${desk.languages.join(", ")}`),
+        h("p", { class: "small" }, `${ui("helpServicesLabel")}: ${desk.services.join(", ")}`),
+        h("p", { class: "small muted" }, `${ui("helpHours")}: ${desk.hours.map(slot => `${slot.day} ${slot.from}–${slot.to}`).join(" · ")}`),
+        h("p", { class: "small muted" }, ui("helpContactNote")),
+      ));
+    }
+    wrap.append(result);
+  }
+  return wrap;
+}
+
+// ---------------------------------------------------------------------------
+// Rules-change replay (task 26)
+// ---------------------------------------------------------------------------
+
+function renderReplay() {
+  const wrap = h("div", { class: "stack" });
+  wrap.append(viewHead(ui("replayTitle"), ui("replayLede")));
+  if (ui("translationDraft")) wrap.append(callout("info", null, ui("translationDraft")));
+  wrap.append(callout("warn", null, ui("replayNotice"), h("p", { class: "small" }, ui("replayReview"))));
+
+  const picker = h("section", { class: "panel stack" });
+  picker.append(h("label", { class: "field" }, ui("replayScenario"),
+    h("select", { id: "replay-change", "data-change": "replayChange" },
+      ...ILLUSTRATIVE_CHANGES.map(item => {
+        const option = h("option", { value: item.id }, pick(state.lang, item.label));
+        if (state.replay.changeId === item.id) option.selected = true;
+        return option;
+      }),
+    ),
+  ));
+  const result = runRuleChangeReplay(state.replay.changeId, state.lang);
+  picker.append(h("p", { class: "small muted" }, pick(state.lang, result.change.describe), ` (${REPLAY_SOURCE})`));
+  const counts = h("div", { class: "grid two" });
+  counts.append(
+    h("div", { class: "card" }, h("h3", {}, ui("replayBefore")), h("p", {}, `${ui("replayOpen")}: ${result.before.open} / ${result.total} · ${ui("replayBlocked")}: ${result.before.blocked} / ${result.total}`)),
+    h("div", { class: "card" }, h("h3", {}, ui("replayAfter")), h("p", {}, `${ui("replayOpen")}: ${result.after.open} / ${result.total} · ${ui("replayBlocked")}: ${result.after.blocked} / ${result.total}`)),
+  );
+  picker.append(counts);
+  picker.append(h("p", { class: "small" }, `${ui("replayReopened")}: ${result.reopened.join(", ") || "—"} · ${ui("replayClosed")}: ${result.closed.join(", ") || "—"} · ${ui("replayUnchanged")}: ${result.unchanged}`));
+  const tableWrap = h("div", { class: "table-wrap" });
+  const table = h("table");
+  table.append(h("thead", {}, h("tr", {}, h("th", {}, state.lang === "es" ? "Caso" : "Case"), h("th", {}, ui("replayBefore")), h("th", {}, ui("replayAfter")))));
+  const body = h("tbody");
+  for (const row of result.rows) {
+    body.append(h("tr", {},
+      h("td", {}, pick(state.lang, row.title)),
+      h("td", {}, pill(row.before.status === "open" ? ui("replayOpen") : ui("replayBlocked"), row.before.status === "open" ? "ok" : "blocked")),
+      h("td", {}, pill(row.after.status === "open" ? ui("replayOpen") : ui("replayBlocked"), row.after.status === "open" ? "ok" : "blocked")),
+    ));
+  }
+  table.append(body);
+  tableWrap.append(table);
+  picker.append(tableWrap);
+  wrap.append(picker);
+  return wrap;
+}
+
+// ---------------------------------------------------------------------------
+// Expiry reminders (task 28)
+// ---------------------------------------------------------------------------
+
+function collectReminders(session) {
+  const entries = heldEntries(session).filter(entry => entry.date);
+  const letters = [];
+  if (session.addressRoute === "idnyc8" && session.address8?.signed) {
+    letters.push({ id: "idnyc8", signed: session.address8.signed, windowDays: ADDRESS_ROUTES.idnyc8.windowDays });
+  }
+  if (session.addressRoute === "idnyc9" && session.address9?.signed) {
+    letters.push({ id: "idnyc9", signed: session.address9.signed, windowDays: ADDRESS_ROUTES.idnyc9.windowDays });
+  }
+  return { entries, letters, visitDate: session.visit?.date || "" };
+}
+
+function renderRemindersPanel() {
+  const session = currentSession();
+  const collection = collectReminders(session);
+  const summary = describeReminders(collection, state.lang);
+  const panel = h("section", { class: "panel stack", "aria-labelledby": "reminders-heading" });
+  panel.append(h("h2", { id: "reminders-heading" }, ui("remindersTitle")));
+  panel.append(h("p", { class: "hint" }, ui("remindersLede")));
+  if (summary.empty) {
+    panel.append(h("p", { class: "small muted" }, ui("remindersNone")));
+  } else {
+    panel.append(h("p", { class: "small" }, summary.text));
+    panel.append(btn(ui("remindersDownload"), "reminders-download", { class: "btn-secondary btn-small" }));
+  }
+  if (state.reminders.message) panel.append(callout("ok", null, state.reminders.message));
+  panel.append(h("p", { class: "small muted" }, ui("remindersHint")));
+  return panel;
+}
+
+// Append new view renderers before actions
+
+// ---------------------------------------------------------------------------
 // Actions and change handlers
 // ---------------------------------------------------------------------------
 
@@ -2151,6 +2352,48 @@ const actions = {
     if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
     window.location.reload();
   },
+  "help-ask"() {
+    state.help.consent = true;
+    state.help.message = null;
+    render();
+  },
+  "help-decline"() {
+    state.help.consent = false;
+    state.help.status = "declined";
+    state.help.data = null;
+    render();
+  },
+  async "help-allow"() {
+    state.help.consent = false;
+    state.help.status = "loading";
+    render();
+    const result = await fetchHelpDirectory(SITES.desk);
+    if (result.ok) {
+      state.help.data = result.data;
+      state.help.source = result.url;
+      state.help.status = "ready";
+    } else {
+      state.help.data = null;
+      state.help.status = "error";
+      state.help.message = result.reason || "failed";
+    }
+    render();
+  },
+  "reminders-download"() {
+    const session = currentSession();
+    const collection = collectReminders(session);
+    const ics = buildIcs({ ...collection, lang: state.lang, reviewed: REVIEWED });
+    if (!ics) {
+      state.reminders.message = null;
+      render();
+      return;
+    }
+    downloadIcs(ics, state.lang);
+    state.reminders.downloaded = true;
+    state.reminders.message = ui("remindersDownloaded");
+    toast(ui("remindersDownloaded"));
+    render();
+  },
 };
 
 function handleDeskChangeResult(result) {
@@ -2379,6 +2622,22 @@ const changes = {
     state.voice.remoteConsent = el.checked;
     render();
   },
+  helpBorough(el) {
+    state.help.borough = el.value;
+    render();
+  },
+  helpLanguage(el) {
+    state.help.language = el.value;
+    render();
+  },
+  helpNeed(el) {
+    state.help.need = el.value;
+    render();
+  },
+  replayChange(el) {
+    state.replay.changeId = el.value;
+    render();
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -2391,11 +2650,13 @@ function wire() {
     if (!tab) return;
     actions[tab.dataset.action]?.(tab);
   });
-  for (const lang of ["en", "es"]) {
-    $(`lang-${lang}`).addEventListener("click", () => {
-      if (state.lang === lang) return;
+  for (const lang of UI_LANGS) {
+    const button = $(`lang-${lang.id}`);
+    if (!button) continue;
+    button.addEventListener("click", () => {
+      if (state.lang === lang.id) return;
       if (state.speech.playing || state.speech.paused) stopSpeechPlayback();
-      state.lang = lang;
+      state.lang = lang.id;
       // Selections are preserved: language only changes labels and dates.
       render();
     });

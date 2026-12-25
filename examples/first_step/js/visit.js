@@ -5,7 +5,7 @@ import {
   ALL_CENTER_CLOSURES, BIRTH_CERT, BOROUGHS, ENROLLMENT_CENTERS, SOURCES, VISIT_FACTS,
 } from "./rules.js";
 import {
-  addDays, daysBetween, formatDate, formatMoney, isIsoDate, pick, weekday,
+  addDays, daysBetween, formatDate, formatMoney, isIsoDate, pick, weekday, languageInfo,
 } from "./i18n.js";
 import { docWindow, evaluateAddressRoute, heldEntries, visitReference } from "./plan.js";
 import { DOC_BY_ID } from "./rules.js";
@@ -17,7 +17,16 @@ const DAY_NAMES = {
 
 export function dayName(lang, iso) {
   const day = weekday(iso);
-  return day === null ? "" : DAY_NAMES[lang === "es" ? "es" : "en"][day];
+  if (day === null) return "";
+  if (lang !== "en" && lang !== "es") {
+    try {
+      const ms = Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+      return new Intl.DateTimeFormat(languageInfo(lang).locale, { weekday: "long", timeZone: "UTC" }).format(new Date(ms));
+    } catch {
+      return "";
+    }
+  }
+  return DAY_NAMES[lang === "es" ? "es" : "en"][day];
 }
 
 export function closureFor(center, date) {

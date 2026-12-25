@@ -3,7 +3,7 @@
 // text path working. No audio is recorded or stored, and no transcript is
 // shared with other sites.
 
-import { pick } from "./i18n.js";
+import { languageInfo, pick } from "./i18n.js";
 
 export function speechRecognitionSupport() {
   if (typeof window === "undefined") return { supported: false, onDeviceApi: false };
@@ -18,7 +18,7 @@ export function synthesisSupport() {
 }
 
 export function speechLang(lang) {
-  return lang === "es" ? "es-US" : "en-US";
+  return languageInfo(lang).speech;
 }
 
 /**
@@ -108,7 +108,15 @@ export function parseCommand(transcript, lang) {
   if (!text) return null;
   const commands = lang === "es"
     ? { next: ["siguiente", "continuar", "adelante"], repeat: ["repetir", "otra vez", "de nuevo"], stop: ["parar", "detener", "alto", "terminar"] }
-    : { next: ["next", "continue", "forward"], repeat: ["repeat", "again", "say that again"], stop: ["stop", "cancel", "quit"] };
+    : lang === "ar"
+      ? { next: ["التالي", "تابع"], repeat: ["كرر", "مرة أخرى"], stop: ["توقف", "قف"] }
+      : lang === "zh"
+        ? { next: ["下一步", "继续"], repeat: ["重复", "再说一遍"], stop: ["停止", "停"] }
+        : lang === "fr"
+          ? { next: ["suivant", "continuer"], repeat: ["répéter", "encore"], stop: ["arrêter", "stop"] }
+          : lang === "bn"
+            ? { next: ["পরবর্তী", "চালিয়ে যান"], repeat: ["পুনরাবৃত্তি", "আবার"], stop: ["থামুন", "বন্ধ"] }
+            : { next: ["next", "continue", "forward"], repeat: ["repeat", "again", "say that again"], stop: ["stop", "cancel", "quit"] };
   for (const [command, words] of Object.entries(commands)) {
     if (words.some(word => text === word || text.includes(word))) return command;
   }
@@ -153,6 +161,16 @@ export const SPOKEN_PROMPTS = {
     en: "Lab tab. Replay the fixed fictional cases and preview a rule pack in an isolated sandbox. Nothing there changes your plan.",
     es: "Pestaña Laboratorio. Repite los casos ficticios fijos y previsualiza un paquete de reglas en un entorno aislado. Nada ahí cambia tu plan.",
   },
+  navHelp: {
+    label: { en: "Help tab", es: "Pestaña Ayuda" },
+    en: "Help tab. Choose a borough, language and need. After you agree, the browser reads a public sample help directory and filters it on this device.",
+    es: "Pestaña Ayuda. Elige condado, idioma y necesidad. Después de aceptar, el navegador lee un directorio público de ejemplo y lo filtra en este dispositivo.",
+  },
+  navReplay: {
+    label: { en: "Replay tab", es: "Pestaña Repetición" },
+    en: "Replay tab. Compare an illustrative rule change with fixed fictional cases. It is not an official rule change and it never changes your plan.",
+    es: "Pestaña Repetición. Compara un cambio ilustrativo de reglas con casos ficticios fijos. No es un cambio oficial y nunca cambia tu plan.",
+  },
   navAsk: {
     label: { en: "Ask tab", es: "Pestaña Asistente" },
     en: "Ask tab. The assistant answers from published rules with read-only tools. It cannot see your selections, and every form works without it.",
@@ -185,12 +203,95 @@ export const SPOKEN_PROMPTS = {
   },
 };
 
+// Draft generic prompt translations for the additional languages. They contain
+// no personal answers and no document names, matching the English and Spanish
+// prompts. They are marked draft until a human reviewer approves them.
+const SPOKEN_EXTRA = {
+  ar: {
+    navPlan: { label: "تبويب الخطة", text: "تبويب الخطة. اختر المستندات التي لديك. يعرض الملخص نقاط الهوية والإقامة والصورة وتاريخ الميلاد. لا يُحفظ شيء." },
+    navRoute: { label: "تبويب المسار", text: "تبويب المسار. شاهد مسار الاستعادة كخريطة وكقائمة مرتبة. يمكنك معاينة فقدان إثبات أو فشل بحث أو مستند موجود قبل التطبيق." },
+    navVisit: { label: "تبويب الزيارة", text: "تبويب الزيارة. اختر الحي وتاريخ زيارة مقترحًا. تحقق من صلاحية الإثباتات والإغلاقات المعروفة واليوم التالي دون موعد. التاريخ المقترح ليس حجزًا." },
+    navPrint: { label: "تبويب الطباعة", text: "تبويب الطباعة. أنشئ صفحة واحدة لك أو للموظفين. النسخة المختصرة تعرض الخطوة التالية فقط." },
+    navRehearse: { label: "تبويب التدريب", text: "تبويب التدريب. تدرب على موعد مع ممثل محاكى. يمكنك الإجابة نصيًا أو بالضغط للتحدث إن دعم المتصفح ذلك." },
+    navRecords: { label: "تبويب السجلات", text: "تبويب السجلات. قارن إصدار الشهادات وشاهد فحص الموافقة بين المواقع. قبل أي اتصال تظهر الوجهة والطلب العام الثابت كاملًا." },
+    navLab: { label: "تبويب المختبر", text: "تبويب المختبر. أعد تشغيل الحالات التجريبية الثابتة وعاين حزمة قواعد في مساحة معزولة. لا شيء هناك يغير خطتك." },
+    navHelp: { label: "تبويب المساعدة", text: "تبويب المساعدة. اختر الحي واللغة والاحتياج. بعد موافقتك يقرأ المتصفح دليل مساعدة عامًا تجريبيًا ويصفيه على هذا الجهاز." },
+    navReplay: { label: "تبويب إعادة التشغيل", text: "تبويب إعادة التشغيل. قارن تغييرًا توضيحيًا للقواعد بحالات تجريبية ثابتة. ليس تغييرًا رسميًا ولا يغير خطتك أبدًا." },
+    navAsk: { label: "تبويب المساعد", text: "تبويب المساعد. يجيب المساعد من قواعد منشورة بأدوات قراءة فقط. لا يرى اختياراتك وكل نموذج يعمل بدونه." },
+    nextStepReady: { label: "الخطوة التالية: جاهز", text: "مستنداتك المختارة تلبي المتطلبات المراجعة. أحضر الأصول أو النسخ المصدقة. الجهة تتخذ القرار النهائي." },
+    nextStepMissing: { label: "الخطوة التالية: شيء ناقص", text: "لا يزال هناك شيء ناقص. اقرأ بطاقة الخطوة التالية لمعرفة أصغر إثبات ناقص وسؤال واحد للموظفين أو 311." },
+    rehearsalIntro: { label: "التدريب: البداية", text: "تدريب على الموعد. هذه محاكاة. أجب عن سؤال واحد في كل مرة. قل أو اختر التالي أو التكرار أو التوقف." },
+    rehearsalDone: { label: "التدريب: انتهى", text: "انتهى التدريب. راجع قائمة الجاهزية. لكل إثبات ناقص خطوة تالية. لا يغير التدريب خطتك دون تأكيد." },
+    reset: { label: "إعادة الضبط", text: "أُعيد ضبط الجلسة. تم مسح اختياراتك." },
+  },
+  zh: {
+    navPlan: { label: "计划标签", text: "计划标签。选择您拥有的文件。摘要显示身份分、居住分、照片和出生日期。不会保存任何内容。" },
+    navRoute: { label: "路线标签", text: "路线标签。以地图和有序列表查看恢复路线。您可以预览丢失证明、查询失败或找到文件，再决定是否应用。" },
+    navVisit: { label: "到访标签", text: "到访标签。选择行政区和拟议到访日期。检查证明有效期、已知关闭日和下一个无需预约日。拟议日期不是预约。" },
+    navPrint: { label: "打印标签", text: "打印标签。为自己或工作人员制作一页交接单。保密版本只显示下一步。" },
+    navRehearse: { label: "模拟标签", text: "模拟标签。与模拟代表练习到访。可以文字回答，也可在浏览器支持时按住说话。" },
+    navRecords: { label: "记录标签", text: "记录标签。比较证明签发并查看跨站同意检查。联系前会显示目标地址和完整固定公开请求。" },
+    navLab: { label: "实验室标签", text: "实验室标签。回放固定虚构案例，并在隔离沙盒中预览规则包。那里不会改变您的计划。" },
+    navHelp: { label: "帮助标签", text: "帮助标签。选择行政区、语言和需求。同意后浏览器读取公开示例帮助目录，并仅在此设备上筛选。" },
+    navReplay: { label: "回放标签", text: "回放标签。用固定虚构案例比较示例规则变化。它不是官方变更，也绝不会改变您的计划。" },
+    navAsk: { label: "问答标签", text: "问答标签。助手用只读工具依据公开规则回答。它看不到您的选择，所有表单无需它也能使用。" },
+    nextStepReady: { label: "下一步：已就绪", text: "您选择的文件符合已审核要求。带上原件或认证副本。最终决定由机构作出。" },
+    nextStepMissing: { label: "下一步：缺少内容", text: "仍缺少一些内容。查看下一步卡片，找到最小的缺失证明和一个向工作人员或 311 提问的问题。" },
+    rehearsalIntro: { label: "模拟：开始", text: "到访模拟。这是模拟。一次回答一个问题。说或选择下一步、重复或停止。" },
+    rehearsalDone: { label: "模拟：结束", text: "练习结束。查看准备清单。缺少的证明有下一步。除非确认，练习不会改变您的计划。" },
+    reset: { label: "重置", text: "会话已重置。您的选择已清除。" },
+  },
+  fr: {
+    navPlan: { label: "Onglet Plan", text: "Onglet Plan. Choisissez les documents que vous avez. Le résumé montre les points d'identité, de résidence, la photo et la date de naissance. Rien n'est enregistré." },
+    navRoute: { label: "Onglet Itinéraire", text: "Onglet Itinéraire. Voyez votre parcours comme une carte et une liste ordonnée. Vous pouvez prévisualiser une preuve perdue, un échec de recherche ou un document trouvé avant de l'appliquer." },
+    navVisit: { label: "Onglet Visite", text: "Onglet Visite. Choisissez un arrondissement et une date de visite proposée. Vérifiez les preuves valides, les fermetures connues et le prochain jour sans rendez-vous. Une date proposée n'est jamais une réservation." },
+    navPrint: { label: "Onglet Imprimer", text: "Onglet Imprimer. Créez une page pour vous ou le personnel. La version discrète montre seulement la prochaine étape." },
+    navRehearse: { label: "Onglet Répéter", text: "Onglet Répéter. Entraînez-vous avec un représentant simulé. Répondez par texte ou par appui pour parler si le navigateur le permet." },
+    navRecords: { label: "Onglet Registres", text: "Onglet Registres. Comparez la délivrance des actes et la vérification de consentement entre sites. Avant tout contact, la destination et la requête publique fixe complète sont affichées." },
+    navLab: { label: "Onglet Labo", text: "Onglet Labo. Rejouez les cas fictifs fixes et prévisualisez un paquet de règles dans un bac à sable isolé. Rien n'y change votre plan." },
+    navHelp: { label: "Onglet Aide", text: "Onglet Aide. Choisissez un arrondissement, une langue et un besoin. Après votre accord, le navigateur lit un répertoire public d'exemple et le filtre sur cet appareil." },
+    navReplay: { label: "Onglet Rejeu", text: "Onglet Rejeu. Comparez un changement illustratif de règle avec des cas fictifs fixes. Ce n'est pas un changement officiel et il ne modifie jamais votre plan." },
+    navAsk: { label: "Onglet Assistance", text: "Onglet Assistance. L'assistant répond à partir de règles publiées avec des outils en lecture seule. Il ne voit pas vos choix et chaque formulaire fonctionne sans lui." },
+    nextStepReady: { label: "Prochaine étape : prêt", text: "Vos documents choisis couvrent les exigences révisées. Apportez les originaux ou copies certifiées. L'agence prend la décision finale." },
+    nextStepMissing: { label: "Prochaine étape : il manque quelque chose", text: "Il manque encore quelque chose. Lisez la carte de prochaine étape pour la plus petite preuve manquante et une question à poser au personnel ou au 311." },
+    rehearsalIntro: { label: "Répétition : début", text: "Répétition du rendez-vous. Ceci est une simulation. Répondez à une question à la fois. Dites ou choisissez suivant, répéter ou arrêter." },
+    rehearsalDone: { label: "Répétition : terminée", text: "Entraînement terminé. Consultez la liste de préparation. Une preuve manquée a une prochaine étape. L'entraînement ne change rien sans votre confirmation." },
+    reset: { label: "Réinitialiser", text: "Session réinitialisée. Vos sélections sont effacées." },
+  },
+  bn: {
+    navPlan: { label: "পরিকল্পনা ট্যাব", text: "পরিকল্পনা ট্যাব। আপনার থাকা নথি বাছাই করুন। সারাংশে পরিচয় পয়েন্ট, বাসস্থান পয়েন্ট, ছবি ও জন্ম তারিখ দেখায়। কিছুই সংরক্ষিত হয় না।" },
+    navRoute: { label: "পথ ট্যাব", text: "পথ ট্যাব। আপনার পুনরুদ্ধার পথ মানচিত্র ও সাজানো তালিকা হিসেবে দেখুন। প্রয়োগের আগে হারানো প্রমাণ, ব্যর্থ অনুসন্ধান বা পাওয়া নথির পূর্বাভাস দেখতে পারেন।" },
+    navVisit: { label: "ভিজিট ট্যাব", text: "ভিজিট ট্যাব। বরো ও প্রস্তাবিত ভিজিটের তারিখ বাছাই করুন। প্রমাণের বৈধতা, পরিচিত বন্ধের দিন ও পরের বিনা অ্যাপয়েন্টমেন্ট দিন দেখুন। প্রস্তাবিত তারিখ কখনো বুকিং নয়।" },
+    navPrint: { label: "প্রিন্ট ট্যাব", text: "প্রিন্ট ট্যাব। নিজের বা কর্মীর জন্য এক পাতার হস্তান্তর তৈরি করুন। গোপন সংস্করণ শুধু পরের ধাপ দেখায়।" },
+    navRehearse: { label: "অনুশীলন ট্যাব", text: "অনুশীলন ট্যাব। কাল্পনিক প্রতিনিধির সঙ্গে অ্যাপয়েন্টমেন্টের অনুশীলন করুন। লেখায় উত্তর দিন বা ব্রাউজার সমর্থন করলে চেপে ধরে বলুন।" },
+    navRecords: { label: "রেকর্ড ট্যাব", text: "রেকর্ড ট্যাব। সনদ ইস্যু তুলনা করুন ও সাইটের মধ্যে সম্মতি পরীক্ষা দেখুন। যোগাযোগের আগে গন্তব্য ও সম্পূর্ণ নির্দিষ্ট পাবলিক অনুরোধ দেখানো হয়।" },
+    navLab: { label: "ল্যাব ট্যাব", text: "ল্যাব ট্যাব। নির্দিষ্ট কাল্পনিক কেস আবার চালান ও বিচ্ছিন্ন স্যান্ডবক্সে নিয়ম প্যাকেটের পূর্বাভাস দেখুন। সেখানে কিছুই আপনার পরিকল্পনা বদলায় না।" },
+    navHelp: { label: "সহায়তা ট্যাব", text: "সহায়তা ট্যাব। বরো, ভাষা ও প্রয়োজন বাছাই করুন। সম্মতির পরে ব্রাউজার একটি পাবলিক নমুনা সহায়তা ডিরেক্টরি পড়ে এবং এই ডিভাইসেই ফিল্টার করে।" },
+    navReplay: { label: "রিপ্লে ট্যাব", text: "রিপ্লে ট্যাব। নির্দিষ্ট কাল্পনিক কেসে উদাহরণমূলক নিয়ম পরিবর্তন তুলনা করুন। এটি সরকারি পরিবর্তন নয় এবং আপনার পরিকল্পনা কখনো বদলায় না।" },
+    navAsk: { label: "জিজ্ঞাসা ট্যাব", text: "জিজ্ঞাসা ট্যাব। সহায়ক শুধু-পঠন সরঞ্জাম দিয়ে প্রকাশিত নিয়ম থেকে উত্তর দেয়। এটি আপনার বাছাই দেখে না এবং সব ফর্ম এটি ছাড়াই কাজ করে।" },
+    nextStepReady: { label: "পরের ধাপ: প্রস্তুত", text: "আপনার বাছাই করা নথি পুনরীক্ষিত শর্ত পূরণ করে। মূল বা প্রত্যয়িত কপি আনুন। চূড়ান্ত সিদ্ধান্ত সংস্থার।" },
+    nextStepMissing: { label: "পরের ধাপ: কিছু বাকি", text: "এখনো কিছু বাকি আছে। সবচেয়ে ছোট অনুপস্থিত প্রমাণ ও কর্মী বা 311-কে জিজ্ঞাসার একটি প্রশ্ন দেখতে পরের ধাপের কার্ড পড়ুন।" },
+    rehearsalIntro: { label: "অনুশীলন: শুরু", text: "অ্যাপয়েন্টমেন্টের অনুশীলন। এটি একটি কাল্পনিক চর্চা। একবারে একটি প্রশ্নের উত্তর দিন। পরবর্তী, পুনরাবৃত্তি বা থামুন বলুন বা বেছে নিন।" },
+    rehearsalDone: { label: "অনুশীলন: শেষ", text: "অনুশীলন শেষ। প্রস্তুতির তালিকা দেখুন। বাদ পড়া প্রমাণের পরের ধাপ আছে। নিশ্চিত না করলে অনুশীলন আপনার পরিকল্পনা বদলায় না।" },
+    reset: { label: "রিসেট", text: "সেশন রিসেট হয়েছে। আপনার বাছাই মুছে গেছে।" },
+  },
+};
+
+for (const [code, prompts] of Object.entries(SPOKEN_EXTRA)) {
+  for (const [id, extra] of Object.entries(prompts)) {
+    if (!SPOKEN_PROMPTS[id]) continue;
+    SPOKEN_PROMPTS[id][code] = extra.text;
+    if (!SPOKEN_PROMPTS[id].label) SPOKEN_PROMPTS[id].label = {};
+    SPOKEN_PROMPTS[id].label[code] = extra.label;
+  }
+}
+
 // Prompt groups for navigation, rehearsal and next steps.
 export const SPOKEN_PROMPT_GROUPS = [
   {
     id: "navigation",
     label: { en: "Navigation", es: "Navegación" },
-    prompts: ["navPlan", "navRoute", "navVisit", "navPrint", "navRehearse", "navRecords", "navLab", "navAsk"],
+    prompts: ["navPlan", "navRoute", "navVisit", "navPrint", "navRehearse", "navRecords", "navLab", "navHelp", "navReplay", "navAsk"],
   },
   {
     id: "rehearsal",

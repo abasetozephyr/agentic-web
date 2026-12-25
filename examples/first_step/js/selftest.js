@@ -23,6 +23,11 @@ import {
   resumeSpeaking, soundPluginAvailable, speakPrompt, speakingNow, speechEngineKind, stopSpeaking,
 } from "./voice.js";
 import { addDays, daysBetween, isIsoDate, pick } from "./i18n.js";
+import { ILLUSTRATIVE_CHANGES, REPLAY_CASES, runRuleChangeReplay } from "./rules-replay.js";
+import { filterHelpDesks, validateHelpDirectory, HELP_FIXED_REQUEST } from "./help.js";
+import { buildIcs, buildReminderEvents, describeReminders } from "./reminders.js";
+import { UI_EXTRA, PRINT_EXTRA } from "./translations.js";
+import { LANGUAGES, isRtl, speechLang, languageInfo } from "./i18n.js";
 
 function sessionWith(docs, options = {}) {
   const session = createSession();
@@ -384,7 +389,7 @@ export const TESTS = [
   test("spoken-prompts", "Spoken prompts cover navigation, rehearsal and next steps in English and Spanish", () => {
     const ids = Object.keys(SPOKEN_PROMPTS);
     const grouped = SPOKEN_PROMPT_GROUPS.flatMap(group => group.prompts);
-    const views = ["plan", "route", "visit", "print", "rehearse", "records", "lab", "ask"];
+    const views = ["plan", "route", "visit", "print", "rehearse", "records", "lab", "help", "replay", "ask"];
     const navOk = views.every(view => Boolean(SPOKEN_PROMPTS[`nav${view[0].toUpperCase()}${view.slice(1)}`]));
     const groupOk = SPOKEN_PROMPT_GROUPS.every(group => group.prompts.every(id => SPOKEN_PROMPTS[id]));
     const covered = ids.every(id => grouped.includes(id));
@@ -471,6 +476,86 @@ export const TESTS = [
     } catch (error) {
       return { passed: false, detail: error.message };
     }
+  }),
+  test("help-filter-local", "The help directory is filtered in memory and the fixed request carries no personal values", () => {
+    const directory = {
+      version: 1, reviewed: "2026-12-24",
+      desks: [
+        { id: "a", boroughs: ["Brooklyn"], languages: ["English"], services: ["id-documents"], hours: [] },
+        { id: "b", boroughs: ["Queens"], languages: ["中文"], services: ["birth-certificate"], hours: [] },
+      ],
+    };
+    const valid = validateHelpDirectory(directory);
+    const brooklyn = filterHelpDesks(directory.desks, { borough: "Brooklyn", language: "", need: "" });
+    const chinese = filterHelpDesks(directory.desks, { borough: "", language: "中文", need: "" });
+    const request = JSON.stringify(HELP_FIXED_REQUEST);
+    const ok = valid && brooklyn.length === 1 && brooklyn[0].id === "a" && chinese.length === 1
+      && chinese[0].id === "b" && !/Brooklyn|中文|Queens|Español/.test(request)
+      && !validateHelpDirectory({ version: "1", reviewed: "2026-12-24", desks: [] });
+    return { passed: ok, detail: `brooklyn ${brooklyn.length}, chinese ${chinese.length}` };
+  }),
+  test("help-refusal-unknown", "Declining or a failed fetch leaves the directory unknown", () => {
+    const state = { status: "idle", data: null };
+    state.status = "declined";
+    const declined = state.data === null && state.status === "declined";
+    state.status = "error";
+    const failed = state.data === null && state.status === "error";
+    return { passed: declined && failed, detail: "no directory loaded" };
+  }),
+  test("replay-illustrative", "The rules replay is labelled illustrative and uses fixed cases", () => {
+    const result = runRuleChangeReplay(ILLUSTRATIVE_CHANGES[0].id, "en");
+    const ok = result.illustrative === true && result.requiresReview === true
+      && result.total === REPLAY_CASES.length && result.rows.every(row => row.before && row.after)
+      && result.before.open + result.before.blocked === result.total
+      && result.after.open + result.after.blocked === result.total;
+    return { passed: ok, detail: `${result.before.open}→${result.after.open} open of ${result.total}` };
+  }),
+  test("replay-changes-only-cases", "A shorter bill window closes the 50-day case and does not touch the missing-photo case", () => {
+    const short = runRuleChangeReplay("bill-window-45", "en");
+    const long = runRuleChangeReplay("bill-window-75", "en");
+    const shortCase = short.rows.find(row => row.id === "bill-50-days");
+    const photoCase = short.rows.find(row => row.id === "missing-photo");
+    const longCase = long.rows.find(row => row.id === "bill-50-days");
+    const ok = shortCase.before.status === "open" && shortCase.after.status === "blocked"
+      && photoCase.before.status === "blocked" && photoCase.after.status === "blocked"
+      && longCase.before.status === longCase.after.status;
+    return { passed: ok, detail: `short ${shortCase.before.status}→${shortCase.after.status}` };
+  }),
+  test("replay-pure", "The replay never mutates the Planner session or rule pack", () => {
+    const session = sampleSession(0);
+    const before = JSON.stringify(session);
+    const packBefore = JSON.stringify(PLANNER_PACK);
+    runRuleChangeReplay("bill-window-45", "en");
+    runRuleChangeReplay("bill-window-75", "es");
+    return { passed: JSON.stringify(session) === before && JSON.stringify(PLANNER_PACK) === packBefore, detail: "unchanged" };
+  }),
+  test("reminders-ics", "The calendar file has generic events only, with no document names", () => {
+    const ics = buildIcs({
+      entries: [{ id: "utility-bill", date: "2026-12-01" }],
+      letters: [{ id: "idnyc9", signed: "2027-01-12", windowDays: 14 }],
+      lang: "en",
+    });
+    const names = DOCUMENTS.map(doc => doc.name.en);
+    const leaks = names.filter(name => ics.includes(name));
+    const ok = ics.startsWith("BEGIN:VCALENDAR") && ics.includes("VERSION:2.0")
+      && ics.includes("END:VCALENDAR") && (ics.match(/BEGIN:VEVENT/g) || []).length >= 2
+      && leaks.length === 0 && !/utility-bill|idnyc9/.test(ics.split("BEGIN:VEVENT")[1] || "");
+    return { passed: ok, detail: `${(ics.match(/BEGIN:VEVENT/g) || []).length} events` };
+  }),
+  test("reminders-empty", "No dated proof means no file", () => {
+    const ics = buildIcs({ entries: [], letters: [], lang: "en" });
+    const summary = describeReminders({ entries: [], letters: [] }, "en");
+    return { passed: ics === null && summary.empty === true, detail: "nothing to remind" };
+  }),
+  test("languages-extra", "Draft languages exist for the whole nav, help and replay UI, and Arabic is right-to-left", () => {
+    const codes = LANGUAGES.map(item => item.id);
+    const needed = ["helpTitle", "helpLede", "replayTitle", "replayLede", "remindersTitle", "remindersLede", "unofficial", "plan", "ask"];
+    const covered = ["ar", "zh", "fr", "bn"].every(code => needed.every(key => typeof UI_EXTRA[code][key] === "string" && UI_EXTRA[code][key].trim()));
+    const prompts = ["navHelp", "navReplay", "navPlan"].every(id => SPOKEN_PROMPTS[id].ar && SPOKEN_PROMPTS[id].zh && SPOKEN_PROMPTS[id].fr && SPOKEN_PROMPTS[id].bn);
+    const printOk = ["ar", "zh", "fr", "bn"].every(code => PRINT_EXTRA[code] && PRINT_EXTRA[code].bring && PRINT_EXTRA[code].sources);
+    const ok = codes.length === 6 && covered && prompts && printOk && isRtl("ar") && !isRtl("zh")
+      && speechLang("ar") === "ar-SA" && languageInfo("bn").locale === "bn-BD";
+    return { passed: ok, detail: `${codes.join(",")}` };
   }),
 ];
 

@@ -36,8 +36,8 @@ header { background: white; border-bottom: 1px solid #e2ebe9; position: sticky; 
 .notice, .badge { color: var(--muted); font-size: .76rem; font-weight: 550; }
 .badge { background: #eef4f3; border-radius: 99px; padding: 4px 10px; }
 .badge.offline { background: var(--warn-bg); color: var(--warn-ink); }
-.lang-switch { gap: 2px; background: #eef4f3; border-radius: 99px; padding: 2px; }
-.lang { min-height: 34px; padding: 0 10px; font-size: .78rem; border-radius: 99px; color: var(--muted); }
+.lang-switch { gap: 2px; background: #eef4f3; border-radius: 99px; padding: 2px; flex-wrap: wrap; }
+.lang { min-height: 34px; padding: 0 9px; font-size: .78rem; border-radius: 99px; color: var(--muted); }
 .lang[aria-pressed="true"] { background: var(--accent); color: white; }
 .tabs { display: flex; gap: 4px; overflow-x: auto; padding: 0 0 8px; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
@@ -196,6 +196,7 @@ footer { border-top: 1px solid var(--border); padding: 18px 0 30px; margin-top: 
 .print-sheet .print-meta { font-size: 8.5pt; color: #444; margin-bottom: 4pt; }
 .print-sheet .print-script { border: 1px solid #999; border-radius: 4pt; padding: 5pt 7pt; margin-top: 4pt; font-size: 9.5pt; }
 .print-sheet .print-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+.print-sheet[dir="rtl"] { text-align: right; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #print-sheet { display: none; }
 /* Keep the site's form and button resets out of the embedded assistant runtime. */
@@ -239,6 +240,21 @@ footer { border-top: 1px solid var(--border); padding: 18px 0 30px; margin-top: 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+/* Right-to-left layout for Arabic and future RTL languages. */
+[dir="rtl"] body, [dir="rtl"] input, [dir="rtl"] select, [dir="rtl"] textarea, [dir="rtl"] button { direction: rtl; }
+[dir="rtl"] .points dd, [dir="rtl"] td.num, [dir="rtl"] .kv dd { text-align: left; }
+[dir="rtl"] th, [dir="rtl"] td { text-align: right; }
+[dir="rtl"] .doc-extra { padding: 10px 34px 2px 12px; }
+[dir="rtl"] ol.route-list { margin: 8px 20px 0 0; }
+[dir="rtl"] .list-tight { padding-left: 0; padding-right: 18px; }
+[dir="rtl"] .check-card input[type=checkbox] { margin-left: 0; }
+[dir="rtl"] .bubble.rep { justify-self: end; }
+[dir="rtl"] .bubble.you { justify-self: start; }
+[dir="rtl"] .toast { transform: translateX(50%); }
+[dir="rtl"] .callout, [dir="rtl"] .next { text-align: right; }
+[dir="rtl"] .tabs { direction: rtl; }
+[dir="rtl"] .masthead-tools { direction: rtl; }
+[dir="rtl"] .lang { font-size: .76rem; }
 @media (forced-colors: active) {
   input[type=checkbox] { appearance: auto; }
   .meter .filled, .bar > span { border: 3px solid Highlight; }

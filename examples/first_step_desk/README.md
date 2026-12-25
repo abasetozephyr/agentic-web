@@ -9,6 +9,9 @@ organization, letter service, issuance, slot or booking.
   the published fictional signing sessions; English and Spanish.
 - `desk-public.json` — public fictional schedule read by the Planner after its consent
   card.
+- `help-directory.json` — public fictional sample help directory (boroughs, languages,
+  services, hours) read by the Planner's Help tab after its own consent card. No real
+  organizations, addresses or phone numbers.
 - `confirm-change.html` / `confirm-change.js` — the desk's own confirmation window. The
   Planner can only open it (in a frame) and send the fixed change request. It shows the
   current and proposed schedules, the expected version and Cancel, rejects a stale
