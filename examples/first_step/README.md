@@ -48,8 +48,15 @@ node conformance/check_site.mjs https://agentic-web-er3d--preview.freemilk.app/e
 ```
 
 The published files in this repository were written to match the build script's output by
-hand. Run the commands above once to confirm freshness; they were not executed while
-authoring this change.
+hand. The runtime's own parser and `AgentNetwork` validator were run in the preview browser
+against all three sites (zero validation errors or warnings), and each `.network.json`,
+`agent-mcp.json`, `.well-known/*`, `bridge/agent-manifest.json`, `bridge/action-bridge.html`
+and `links.json` was compared with the serialization the build produces: all match. The
+command-line scripts themselves have not completed yet: the workflow
+`.github/workflows/verify-first-step.yml` runs the three build checks, the five partner
+checks against local servers and the three `conformance/check_site.mjs` page checks on
+localhost, but GitHub Actions has not started the job (the account is locked for a billing
+issue). Run the commands above or re-run the workflow once that is resolved.
 
 ## Hosting headers
 
@@ -59,6 +66,16 @@ authoring this change.
   `bridge/action-bridge.html` or `first_step_desk/confirm-change.html`.
 - HTTPS everywhere.
 - Serve `.well-known/` as a real folder (some hosts hide dot folders).
+- The private FreeMilk preview (`*.freemilk.app`) is not a substitute for this hosting: it
+  answers 404 to signed-out requests, sends no `Access-Control-Allow-Origin` header on the
+  public files, and because the runtime fetches `agent-manifest.json` with
+  `credentials: "omit"`, the assistant cannot load there (“manifest fetch 404”). Publish to
+  a host that sends these headers (GitHub Pages sends `Access-Control-Allow-Origin: *` on
+  its files; `serve_site.mjs` sends them locally).
+- After the public HTTPS origin is chosen, update the partner URL in
+  `first_step_planner.hocon` (its `tools` and `link_labels`), rebuild its
+  `.network.json`, and set that origin in `allowed_peers` in `agent-manifest.json`; then
+  rerun the checks on the public URL.
 
 ## Agents and actions
 

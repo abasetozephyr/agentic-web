@@ -2,7 +2,7 @@
 // assets and reviewed public rule pack are cached. Personal selections live in
 // page memory and are never written to any cache.
 
-const CACHE_NAME = "first-step-planner-v3";
+const CACHE_NAME = "first-step-planner-v4";
 
 const CACHE_ALLOWLIST = [
   "./",

@@ -461,7 +461,7 @@ export const TESTS = [
   }),
   test("offline-allowlist", "The service worker caches only listed static assets, never personal state", async () => {
     try {
-      const response = await fetch("../sw.js", { cache: "no-store" });
+      const response = await fetch("./sw.js", { cache: "no-store" });
       if (!response.ok) return { passed: false, detail: `sw.js ${response.status}` };
       const text = await response.text();
       const ok = /CACHE_ALLOWLIST/.test(text) && !/localStorage|indexedDB|sessionStorage/.test(text)
